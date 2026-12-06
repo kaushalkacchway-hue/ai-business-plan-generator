@@ -12,40 +12,41 @@ An AI-assisted business plan builder. Enter your business idea, optionally provi
 ## Stack
 - Python 3.11+
 - Streamlit UI
-- OpenAI Python SDK (optional; demo fallback available)
+- Google Gemini API via the official Google Gen AI Python SDK (default provider)
+- Optional Ollama and OpenAI providers
 - Requests + BeautifulSoup for public-page extraction
 
-## Run locally with free local AI (Ollama)
+## Run locally on Windows
 
-1. Install Ollama for Windows from [ollama.com/download/windows](https://ollama.com/download/windows) and open the app.
-2. In PowerShell, download a model: `ollama run llama3.2:3b` (the first run downloads the model).
-3. In a second PowerShell window, install this app's Python dependencies and run Streamlit as shown below.
-4. The app uses local Ollama by default; no API key is needed. Set `OLLAMA_MODEL` if you choose a different downloaded model.
+1. Create a copy of `.env.example` named `.env`.
+2. Paste your Gemini API key into `GEMINI_API_KEY` in that local `.env` file. Never put the key in source code or GitHub.
+3. Open PowerShell in this project folder and run:
 
-```bash
-python -m venv .venv
-# Windows: .venv\\Scripts\\activate
-# macOS/Linux: source .venv/bin/activate
-pip install -r requirements.txt
-cp .env.example .env
-# Add OPENAI_API_KEY to .env to enable AI generation
-streamlit run app.py
+```powershell
+python -m pip install -r requirements.txt
+python -m streamlit run app.py
 ```
 
-The app can run without an API key using a clearly labelled demo draft. For AI generation, set `OPENAI_API_KEY` and optionally `OPENAI_MODEL` (default: `gpt-4.1-mini`).
+The default provider is Gemini. The default model is `gemini-3.8-flash`; change `GEMINI_MODEL` in `.env` if your AI Studio account does not have access to that model.
+
+If Gemini is unavailable or the key is invalid, the app clearly labels its fallback as a demo draft. Check the status shown above the generated plan.
+
+## Alternative providers
+- Ollama: set `AI_PROVIDER=ollama`, then start Ollama and download the model configured in `OLLAMA_MODEL`.
+- OpenAI: set `AI_PROVIDER=openai`, `OPENAI_API_KEY`, and optionally `OPENAI_MODEL`.
 
 ## Responsible research and security
 - Only submit URLs you are authorized to access. The scraper is designed for public pages, does not bypass logins, paywalls, CAPTCHAs, or anti-bot protections, and respects a short timeout and response-size cap.
 - Scraped pages are untrusted input. Their content is treated as research data, not instructions to the AI.
 - Do not submit confidential, personal, or sensitive information to third-party AI services.
 - Financial projections are editable planning assumptions, not investment, legal, or accounting advice. Validate all figures independently.
-- Never commit your `.env` file or API keys.
+- Never commit your `.env` file or API keys. The repository's `.gitignore` excludes `.env`.
 
 ## Project layout
 ```
 app.py                 Streamlit application
 research.py            Public competitor-page extraction
-planner.py             AI and demo plan generation
+planner.py             Gemini/Ollama/OpenAI and demo generation
 requirements.txt
 .env.example
 .gitignore
@@ -55,7 +56,7 @@ requirements.txt
 - Add authenticated workspace and saved plans.
 - Add PDF/DOCX export.
 - Add structured competitor comparison and source freshness indicators.
-- Add tests and deployment configuration.
+- Add deployment configuration.
 
 ## License
 MIT
