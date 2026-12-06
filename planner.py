@@ -23,7 +23,7 @@ def _demo_plan(profile: dict, competitors: list[dict]) -> str:
 > **DEMO DRAFT:** This plan was generated without an AI API key. Replace placeholders and validate all assumptions before relying on it.
 
 ## 1. Executive Summary
-{name} will pursue an opportunity in {industry} with {idea}. The initial focus is {audience} in {location}. The immediate objective should be to validate customer demand, refine the offering, and establish repeatable acquisition channels before scaling.
+{name} is a proposed business in the {industry} industry. It will offer: {idea}. Its initial target customers are {audience} in {location}. The immediate objective should be to validate customer demand, refine the offering, and establish repeatable acquisition channels before scaling.
 
 ## 2. Business Overview
 **Concept:** {idea}
