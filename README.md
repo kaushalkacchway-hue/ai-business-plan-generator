@@ -15,7 +15,13 @@ An AI-assisted business plan builder. Enter your business idea, optionally provi
 - OpenAI Python SDK (optional; demo fallback available)
 - Requests + BeautifulSoup for public-page extraction
 
-## Run locally
+## Run locally with free local AI (Ollama)
+
+1. Install Ollama for Windows from [ollama.com/download/windows](https://ollama.com/download/windows) and open the app.
+2. In PowerShell, download a model: `ollama run llama3.2:3b` (the first run downloads the model).
+3. In a second PowerShell window, install this app's Python dependencies and run Streamlit as shown below.
+4. The app uses local Ollama by default; no API key is needed. Set `OLLAMA_MODEL` if you choose a different downloaded model.
+
 ```bash
 python -m venv .venv
 # Windows: .venv\\Scripts\\activate
