@@ -1,4 +1,4 @@
-"""Business plan generation with local Ollama as the default provider."""
+"""Business plan generation with Gemini, Ollama, or OpenAI."""
 from __future__ import annotations
 
 import json
@@ -30,7 +30,7 @@ def _demo_plan(profile: dict, competitors: list[dict]) -> str:
     ) or "- No competitor pages were successfully researched."
     return f"""# {name} — Business Plan
 
-> **DEMO DRAFT:** No local or cloud model was available. This is a template-based draft; validate assumptions before relying on it.
+> **DEMO DRAFT:** No AI provider was available. This is a template-based draft; validate assumptions before relying on it.
 
 ## 1. Executive Summary
 {name} is a proposed business in the {industry} industry. It will offer {idea}. Its initial target customers are {audience} in {location}. The immediate objective is to validate customer demand, refine the offering, and establish repeatable acquisition channels before scaling.
@@ -84,7 +84,7 @@ Review competitor URLs and extracts manually. This plan is a starting point, not
 
 
 def generate_plan(profile: dict, competitors: list[dict]) -> tuple[str, str]:
-    provider = os.getenv("AI_PROVIDER", "ollama").strip().lower()
+    provider = os.getenv("AI_PROVIDER", "gemini").strip().lower()
     user_prompt = (
         "Prepare a business plan in Markdown using this business profile (JSON):\\n"
         f"{json.dumps(profile, ensure_ascii=False)}\\n\\n"
@@ -94,6 +94,25 @@ def generate_plan(profile: dict, competitors: list[dict]) -> tuple[str, str]:
         "positioning, offerings/revenue model, marketing and sales, operations, financial assumptions "
         "and break-even approach, risks, 90-day milestones, and sources/limitations."
     )
+
+    if provider == "gemini":
+        try:
+            from google import genai
+            api_key = os.getenv("GEMINI_API_KEY", "").strip()
+            if not api_key:
+                raise RuntimeError("GEMINI_API_KEY is missing. Add it to your local .env file.")
+            model = os.getenv("GEMINI_MODEL", "gemini-3.8-flash")
+            with genai.Client(api_key=api_key) as client:
+                response = client.models.generate_content(
+                    model=model,
+                    contents=f"{SYSTEM_PROMPT}\\n\\n{user_prompt}",
+                )
+            content = (response.text or "").strip()
+            if not content:
+                raise RuntimeError("Gemini returned an empty response.")
+            return content, f"Gemini AI generated using {model}"
+        except Exception as exc:
+            return _demo_plan(profile, competitors), f"Gemini unavailable; demo fallback used ({str(exc)[:180]})"
 
     if provider == "openai":
         try:
@@ -118,29 +137,34 @@ def generate_plan(profile: dict, competitors: list[dict]) -> tuple[str, str]:
         except Exception as exc:
             return _demo_plan(profile, competitors), f"OpenAI unavailable; demo fallback used ({str(exc)[:180]})"
 
-    try:
-        model = os.getenv("OLLAMA_MODEL", "llama3.2:3b")
-        base_url = os.getenv("OLLAMA_HOST", "http://localhost:11434").rstrip("/")
-        response = requests.post(
-            f"{base_url}/api/chat",
-            json={
-                "model": model,
-                "messages": [
-                    {"role": "system", "content": SYSTEM_PROMPT},
-                    {"role": "user", "content": user_prompt},
-                ],
-                "stream": False,
-                "options": {"temperature": 0.4},
-            },
-            timeout=(10, 600),
-        )
-        response.raise_for_status()
-        content = response.json().get("message", {}).get("content", "").strip()
-        if not content:
-            raise RuntimeError("Ollama returned an empty response.")
-        return content, f"Local AI generated using Ollama ({model})"
-    except Exception as exc:
-        return _demo_plan(profile, competitors), (
-            f"Ollama unavailable; demo fallback used ({str(exc)[:180]}). "
-            "Check that Ollama is running and the model is downloaded."
-        )
+    if provider == "ollama":
+        try:
+            model = os.getenv("OLLAMA_MODEL", "llama3.2:3b")
+            base_url = os.getenv("OLLAMA_HOST", "http://localhost:11434").rstrip("/")
+            response = requests.post(
+                f"{base_url}/api/chat",
+                json={
+                    "model": model,
+                    "messages": [
+                        {"role": "system", "content": SYSTEM_PROMPT},
+                        {"role": "user", "content": user_prompt},
+                    ],
+                    "stream": False,
+                    "options": {"temperature": 0.4},
+                },
+                timeout=(10, 600),
+            )
+            response.raise_for_status()
+            content = response.json().get("message", {}).get("content", "").strip()
+            if not content:
+                raise RuntimeError("Ollama returned an empty response.")
+            return content, f"Local AI generated using Ollama ({model})"
+        except Exception as exc:
+            return _demo_plan(profile, competitors), (
+                f"Ollama unavailable; demo fallback used ({str(exc)[:180]}). "
+                "Check that Ollama is running and the model is downloaded."
+            )
+
+    return _demo_plan(profile, competitors), (
+        f"Unknown AI_PROVIDER '{provider}'. Set it to gemini, ollama, or openai."
+    )
